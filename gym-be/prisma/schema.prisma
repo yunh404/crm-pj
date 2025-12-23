@@ -1,0 +1,300 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+// ============================================
+// 1. 직원/코치
+// ============================================
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      UserRole @default(STAFF)
+  phone     String?
+  isActive  Boolean  @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  ptPackages PTPackage[] @relation("TrainerPTPackages")
+  ptSessions PTSession[] @relation("TrainerPTSessions")
+  
+  @@map("users")
+}
+
+enum UserRole {
+  OWNER    // 원장
+  COACH    // 코치
+  STAFF    // 직원
+}
+
+// ============================================
+// 2. 회원
+// ============================================
+
+model Member {
+  id        String       @id @default(uuid())
+  name      String
+  phone     String       @unique
+  status    MemberStatus @default(ACTIVE)
+  note      String?      @db.Text  // 특이사항
+  
+  joinedAt  DateTime     @default(now())
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  
+  memberships   Membership[]
+  ptPackages    PTPackage[]
+  ptSessions    PTSession[]
+  attendances   Attendance[]
+  notifications Notification[]
+  
+  @@index([phone])
+  @@index([status])
+  @@map("members")
+}
+
+enum MemberStatus {
+  ACTIVE    // 활동 중
+  INACTIVE  // 휴면
+  EXPIRED   // 만료
+}
+
+// ============================================
+// 3. 회원권 상품
+// ============================================
+
+model MembershipProduct {
+  id          String   @id @default(uuid())
+  name        String   // "1개월권", "3개월권"
+  duration    Int      // 일수
+  basePrice   Int
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  memberships Membership[]
+  
+  @@map("membership_products")
+}
+
+// ============================================
+// 4. 회원권 구매 내역
+// ============================================
+
+model Membership {
+  id            String           @id @default(uuid())
+  memberId      String
+  productId     String
+  
+  startDate     DateTime
+  endDate       DateTime
+  price         Int
+  paymentMethod PaymentMethod
+  paymentDate   DateTime         @default(now())
+  
+  status        MembershipStatus @default(ACTIVE)
+  
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  
+  member        Member              @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  product       MembershipProduct   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  
+  @@index([memberId])
+  @@index([status])
+  @@index([endDate])
+  @@map("memberships")
+}
+
+enum MembershipStatus {
+  ACTIVE    // 활성
+  EXPIRED   // 만료
+  PAUSED    // 일시정지
+  CANCELLED // 취소
+}
+
+// ============================================
+// 5. PT 상품
+// ============================================
+
+model PTProduct {
+  id         String   @id @default(uuid())
+  name       String   // "10회권", "20회권"
+  count      Int      // 횟수
+  basePrice  Int
+  isActive   Boolean  @default(true)
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  ptPackages PTPackage[]
+  
+  @@map("pt_products")
+}
+
+// ============================================
+// 6. PT 구매 내역
+// ============================================
+
+model PTPackage {
+  id             String        @id @default(uuid())
+  memberId       String
+  productId      String
+  trainerId      String?       // 담당 코치
+  
+  totalCount     Int           // 총 횟수
+  remainingCount Int           // 남은 횟수
+  
+  startDate      DateTime
+  endDate        DateTime?     // 유효기간
+  price          Int
+  paymentMethod  PaymentMethod
+  paymentDate    DateTime      @default(now())
+  
+  status         PTStatus      @default(ACTIVE)
+  
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  
+  member         Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  product        PTProduct     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  trainer        User?         @relation("TrainerPTPackages", fields: [trainerId], references: [id], onDelete: SetNull)
+  ptSessions     PTSession[]
+  
+  @@index([memberId])
+  @@index([trainerId])
+  @@index([status])
+  @@map("pt_packages")
+}
+
+enum PTStatus {
+  ACTIVE    // 진행 중
+  COMPLETED // 완료
+  EXPIRED   // 만료
+  PAUSED    // 일시정지
+}
+
+// ============================================
+// 7. PT 세션 (수업 일정 및 기록)
+// ============================================
+
+model PTSession {
+  id          String        @id @default(uuid())
+  ptPackageId String
+  memberId    String
+  trainerId   String
+  
+  scheduledAt DateTime      // 예약 시간
+  completedAt DateTime?     // 완료 시간
+  
+  status      SessionStatus @default(SCHEDULED)
+  note        String?       @db.Text  // 수업 내용 기록
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  ptPackage   PTPackage     @relation(fields: [ptPackageId], references: [id], onDelete: Cascade)
+  member      Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  trainer     User          @relation("TrainerPTSessions", fields: [trainerId], references: [id], onDelete: Restrict)
+  
+  @@index([ptPackageId])
+  @@index([memberId])
+  @@index([trainerId])
+  @@index([scheduledAt])
+  @@map("pt_sessions")
+}
+
+enum SessionStatus {
+  SCHEDULED  // 예약됨
+  COMPLETED  // 완료
+  CANCELLED  // 취소
+  NO_SHOW    // 노쇼
+}
+
+// ============================================
+// 8. 출석
+// ============================================
+
+model Attendance {
+  id          String    @id @default(uuid())
+  memberId    String
+  ptSessionId String?   // PT 수업이면 연결
+  
+  checkInAt   DateTime  @default(now())
+  checkOutAt  DateTime?
+  type        AttendanceType @default(FREE)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  
+  @@index([memberId])
+  @@index([checkInAt])
+  @@map("attendances")
+}
+
+enum AttendanceType {
+  FREE  // 자유 출석
+  PT    // PT 수업
+}
+
+// ============================================
+// 9. 알림
+// ============================================
+
+model Notification {
+  id        String           @id @default(uuid())
+  memberId  String?
+  
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  
+  createdAt DateTime         @default(now())
+  
+  member    Member?          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  
+  @@index([memberId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  MEMBERSHIP_EXPIRING  // 회원권 만료 임박
+  MEMBERSHIP_EXPIRED   // 회원권 만료
+  PT_LOW_COUNT        // PT 잔여 횟수 부족
+  PT_SESSION_REMINDER // PT 수업 알림
+  LONG_ABSENCE        // 장기 미출석
+  SYSTEM              // 시스템 공지
+}
+
+// ============================================
+// 결제 방식 (공통)
+// ============================================
+
+enum PaymentMethod {
+  CASH     // 현금
+  CARD     // 카드
+  TRANSFER // 계좌이체
+  MOBILE   // 간편결제
+}
