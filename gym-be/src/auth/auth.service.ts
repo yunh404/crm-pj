@@ -36,6 +36,11 @@ export class AuthService {
   }
 
   async signup(email: string, password: string, name: string) {
+    // 중복 체크(이메일)
+    const existsEmail = await this.prisma.user.findFirst({ where: { email } });
+    if (existsEmail) {
+      throw new UnauthorizedException('Already exists email.');
+    }
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await this.prisma.user.create({
