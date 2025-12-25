@@ -11,7 +11,7 @@ export default function Home() {
   useEffect(() => {
     // 로그인되어 있으면 대시보드로, 아니면 로그인으로
     if (authApi.isAuthenticated()) {
-      router.push("/dashboard");
+      router.push("/");
     } else {
       router.push("/login");
     }

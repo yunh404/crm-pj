@@ -13,7 +13,6 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("폼 제출됨");
 
     setError("");
     setLoading(true);
@@ -24,7 +23,7 @@ export default function LoginPage() {
       authApi.saveToken(response.accessToken);
       authApi.saveUser(response.user);
 
-      router.push("/dashboard");
+      router.push("/");
     } catch (err: any) {
       setError(err.response?.data?.message || "로그인에 실패하셨습니다");
     } finally {
@@ -33,15 +32,12 @@ export default function LoginPage() {
   };
 
   // 페이지 작업
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-md">
         {/* 로고 타이틀 */}
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-gray-900">
-            체육관 관리 시스템
-          </h2>
+          <h2 className="text-3xl font-bold text-gray-900">회원 관리 시스템</h2>
           <p className="mt-2 text-sm text-gray-600">로그인하여 시작하세요</p>
         </div>
         {/* 로그인 폼 */}
