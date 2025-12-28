@@ -30,7 +30,7 @@ export interface CreateMemberDto {
   node?: string;
 }
 
-export const memberApi = {
+export const membersApi = {
   // 회원 목록
   async getMembers(params?: {
     status?: string;
@@ -38,7 +38,7 @@ export const memberApi = {
     page?: number;
     limit?: number;
   }): Promise<memberResponse> {
-    const { data } = await api.get(`/members/${params}`);
+    const { data } = await api.get("/members", { params });
 
     return data;
   },
