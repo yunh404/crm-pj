@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 
 const menuItems = [
-  { name: "대시보드", href: "/dashboard", icon: LayoutDashboard },
-  { name: "회원 관리", href: "/dashboard/members", icon: Users },
-  { name: "출석 관리", href: "/dashboard/attendance", icon: CheckSquare },
-  { name: "회원권 관리", href: "/dashboard/membership", icon: CreditCard },
-  { name: "PT 관리", href: "/dashboard/pt", icon: Dumbbell },
-  { name: "설정", href: "/dashboard/settings", icon: Settings },
+  { name: "대시보드", href: "/", icon: LayoutDashboard },
+  { name: "회원 관리", href: "/members", icon: Users },
+  { name: "출석 관리", href: "/attendance", icon: CheckSquare },
+  { name: "회원권 관리", href: "/membership", icon: CreditCard },
+  { name: "PT 관리", href: "/pt", icon: Dumbbell },
+  { name: "설정", href: "/settings", icon: Settings },
 ];
 
 interface MobileNavProps {
