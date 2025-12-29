@@ -129,7 +129,8 @@ export class MembersService {
   }
 
   async update(id: string, updateMemberDto: UpdateMemberDto) {
-    await this.findOne(id);
+    const memberId = String(id);
+    await this.findOne(memberId);
 
     if (updateMemberDto.phone) {
       const existingMember = await this.prisma.member.findUnique({

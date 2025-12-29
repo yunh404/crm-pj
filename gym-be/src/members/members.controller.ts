@@ -40,7 +40,7 @@ export class MembersController {
 
   // 회원 수정
   @Put(':id')
-  update(@Param() id: string, @Body() updateMemberDto: UpdateMemberDto) {
+  update(@Param('id') id: string, @Body() updateMemberDto: UpdateMemberDto) {
     return this.membersService.update(id, updateMemberDto);
   }
 
